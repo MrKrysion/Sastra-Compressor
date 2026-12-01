@@ -329,7 +329,7 @@ pub fn plain_h264(path: &Path) -> Option<bool> {
 mod tests {
     use super::*;
     use crate::decode::pump;
-    use crate::tests::{have_ffmpeg as ffmpeg, tool as Command};
+    use crate::testing::{have_ffmpeg as ffmpeg, tool as Command};
     use std::path::PathBuf;
 
     fn sample(name: &str, args: &[&str]) -> PathBuf {

@@ -4,11 +4,11 @@
 //! outside `target`, where `cargo test` puts the app's own; `SASTRA_TEST_FFMPEG`
 //! names its folder instead.
 
-use crate::formats::Kind;
+use sastra_media::formats::Kind;
 use crate::runner::{work, Update};
 use crate::settings::{Job, Level, SaveMode, Settings};
 use std::sync::Mutex;
-use crate::{ffmpeg, image_job};
+use sastra_media::{ffmpeg, image_job};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
@@ -104,7 +104,7 @@ fn audio_becomes_opus_with_progress() {
     make(&src, &["-f", "lavfi", "-i", "sine=frequency=440:duration=5"]);
     let out = d.join("theme.ogg");
     let mut seen = vec![];
-    ffmpeg::compress(Kind::Audio, &src, &out, &settings(), &ffmpeg::inspect(&src), &Arc::new(AtomicBool::new(false)), |p| seen.push(p)).unwrap();
+    ffmpeg::compress(Kind::Audio, &src, &out, &settings().encode(), &ffmpeg::inspect(&src), &Arc::new(AtomicBool::new(false)), |p| seen.push(p)).unwrap();
     assert!(std::fs::metadata(&out).unwrap().len() > 1000);
     assert!(seen.iter().any(|p| *p > 0.5), "progress was reported: {seen:?}");
 }
@@ -118,7 +118,7 @@ fn odd_sized_video_is_shrunk_and_made_even() {
     let src = d.join("op.mkv");
     make(&src, &["-f", "lavfi", "-i", "testsrc2=size=1921x1081:rate=24:duration=1", "-c:v", "ffv1"]);
     let out = d.join("op.webm");
-    ffmpeg::compress(Kind::Video, &src, &out, &settings(), &ffmpeg::inspect(&src), &Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
+    ffmpeg::compress(Kind::Video, &src, &out, &settings().encode(), &ffmpeg::inspect(&src), &Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
     assert_eq!(probe(&out, "stream=codec_name,width,height"), "vp9,1280,720");
 }
 
@@ -135,7 +135,7 @@ fn h264_with_aac_becomes_vp9_and_opus_in_step() {
     make(&src, &[&["-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=3", "-f", "lavfi", "-i", "sine=duration=3", "-c:v", "libx264", "-c:a", "aac", "-shortest"][..], &hd].concat());
     let out = d.join("scene.webm");
     let mut seen = vec![];
-    let note = ffmpeg::compress(Kind::Video, &src, &out, &settings(), &ffmpeg::inspect(&src), &Arc::new(AtomicBool::new(false)), |p| seen.push(p)).unwrap();
+    let note = ffmpeg::compress(Kind::Video, &src, &out, &settings().encode(), &ffmpeg::inspect(&src), &Arc::new(AtomicBool::new(false)), |p| seen.push(p)).unwrap();
     assert!(note.is_none(), "{note:?}");
     assert_eq!(probe(&out, "stream=codec_name"), "vp9\nopus");
     // The source's colours carry over, also when its pictures come through the pipe.
@@ -163,7 +163,7 @@ fn a_phone_video_turned_on_its_side_comes_out_upright() {
     let src = d.join("phone.mp4");
     make(&src, &["-display_rotation", "90", "-i", flat.to_str().unwrap(), "-c", "copy"]);
     let out = d.join("phone.webm");
-    ffmpeg::compress(Kind::Video, &src, &out, &settings(), &ffmpeg::inspect(&src), &Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
+    ffmpeg::compress(Kind::Video, &src, &out, &settings().encode(), &ffmpeg::inspect(&src), &Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
     assert_eq!(probe(&out, "stream=width,height"), "360,640");
 }
 
@@ -175,7 +175,7 @@ fn audio_file_without_sound_says_so() {
     let d = temp("silent");
     let src = d.join("silent.mp4");
     make(&src, &["-f", "lavfi", "-i", "testsrc2=size=64x64:duration=1", "-c:v", "libx264"]);
-    let err = ffmpeg::compress(Kind::Audio, &src, &d.join("x.ogg"), &settings(), &ffmpeg::inspect(&src), &Arc::new(AtomicBool::new(false)), |_| {}).unwrap_err();
+    let err = ffmpeg::compress(Kind::Audio, &src, &d.join("x.ogg"), &settings().encode(), &ffmpeg::inspect(&src), &Arc::new(AtomicBool::new(false)), |_| {}).unwrap_err();
     assert!(err.starts_with("This file has no sound in it."), "{err}");
 }
 
@@ -313,7 +313,7 @@ fn low_bitrate_sound_stays_low() {
     make(&src, &["-f", "lavfi", "-i", "testsrc2=size=160x90:duration=2", "-f", "lavfi", "-i", "sine=duration=2", "-c:v", "libx264", "-c:a", "aac", "-b:a", "48k", "-shortest"]);
     let info = ffmpeg::inspect(&src);
     assert!(info.audio_kbps().is_some_and(|k| k <= 60), "{info:?}");
-    let a = ffmpeg::args(Kind::Video, &src, &ffmpeg::Sources::default(), &d.join("o.webm"), &settings(), &info);
+    let a = ffmpeg::args(Kind::Video, &src, &ffmpeg::Sources::default(), &d.join("o.webm"), &settings().encode(), &info);
     let at = a.iter().position(|x| x == "-b:a").unwrap();
     assert!(a[at + 1].trim_end_matches('k').parse::<u32>().unwrap() <= 60, "{a:?}");
 }
@@ -406,7 +406,7 @@ fn wide_gamut_colours_keep_their_profile() {
 #[test]
 fn the_frame_rate_cap_is_only_asked_for_when_chosen() {
     let info = ffmpeg::InputInfo::default();
-    let cap = |fps| ffmpeg::args(Kind::Video, Path::new("a.mp4"), &ffmpeg::Sources::default(), Path::new("b.webm"), &Settings { video_max_fps: fps, ..settings() }, &info);
+    let cap = |fps| ffmpeg::args(Kind::Video, Path::new("a.mp4"), &ffmpeg::Sources::default(), Path::new("b.webm"), &Settings { video_max_fps: fps, ..settings() }.encode(), &info);
     assert!(cap(30).windows(2).any(|w| w[0] == "-fpsmax" && w[1] == "30"));
     assert!(!cap(0).iter().any(|a| a == "-fpsmax"));
 }

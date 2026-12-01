@@ -1,6 +1,6 @@
 //! Turns dropped or picked paths into a list of files to compress.
 
-use crate::formats::{kind_of, Kind};
+use sastra_media::formats::{kind_of, Kind};
 use crate::runner::PART_EXT;
 use serde::Serialize;
 use std::collections::HashSet;

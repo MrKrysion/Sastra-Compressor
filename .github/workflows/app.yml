@@ -40,9 +40,13 @@ jobs:
           cp "$(command -v ffmpeg)" src-tauri/binaries/ffmpeg-x86_64-unknown-linux-gnu
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: src-tauri }
+        with: { workspaces: "src-tauri
+crates/sastra-media" }
       - name: Rust tests (compressing real images, audio, and video)
         working-directory: src-tauri
+        run: cargo test
+      - name: The shared compressing crate's own tests
+        working-directory: crates/sastra-media
         run: cargo test
 
   windows:

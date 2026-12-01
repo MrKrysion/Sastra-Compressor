@@ -24,7 +24,7 @@ What comes out: VP9 video with Opus audio in WebM (libvpx, libopus), Opus audio 
 
 **No patented codecs are built in.** H.264, HEVC, VC-1, AAC, WMA Pro, Lossless, and Voice, and AMR are still accepted, but Windows decodes them (Media Foundation, whose patent licences Microsoft holds) and the app pipes the raw frames and sound into ffmpeg. ProRes and DNxHD aren't accepted: re-export those as H.264. `test.sh` fails if one of those decoders or encoders creeps back in.
 
-To accept a new format, add its demuxer, decoder, and parser in `build.sh`, its extension in `src-tauri/src/formats.rs`, and a sample in `test.sh`. Then bump `SASTRA_BUILD` in `versions.sh` if nothing else changed there.
+To accept a new format, add its demuxer, decoder, and parser in `build.sh`, its extension in `crates/sastra-media/src/formats.rs`, and a sample in `test.sh`. Then bump `SASTRA_BUILD` in `versions.sh` if nothing else changed there.
 
 ## Building it yourself
 

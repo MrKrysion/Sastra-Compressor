@@ -16,3 +16,7 @@ src-tauri/binaries/*
 Thumbs.db
 .vscode/
 .idea/
+
+# The shared crate builds on its own in CI
+crates/*/target/
+crates/*/Cargo.lock

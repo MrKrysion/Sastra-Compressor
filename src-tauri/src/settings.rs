@@ -1,6 +1,6 @@
 //! What the person chose in the interface, and where each file is saved.
 
-use crate::formats::{output_ext, Kind};
+use sastra_media::formats::{output_ext, Kind};
 use crate::scan::SUFFIX;
 use serde::Deserialize;
 use std::collections::HashSet;
@@ -57,6 +57,16 @@ impl Settings {
             Level::Smaller => 50.0,
             Level::Balanced => 75.0,
             Level::Sharper => 90.0,
+        }
+    }
+
+    /// What sound and video are encoded with, for `sastra_media::ffmpeg`.
+    pub fn encode(&self) -> sastra_media::Encode {
+        sastra_media::Encode {
+            audio_bitrate: self.audio_bitrate,
+            crf: self.crf(),
+            video_max_width: self.video_max_width,
+            video_max_fps: self.video_max_fps,
         }
     }
 

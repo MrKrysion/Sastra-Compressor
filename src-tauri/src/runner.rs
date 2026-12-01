@@ -3,9 +3,9 @@
 //! Each file is written to a temporary name and renamed when it is done,
 //! so a cancelled or failed file never leaves half a file behind.
 
-use crate::formats::Kind;
+use sastra_media::formats::Kind;
 use crate::settings::{key, numbered, plan, Job, SaveMode, Settings};
-use crate::{ffmpeg, image_job};
+use sastra_media::{ffmpeg, image_job};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -16,12 +16,7 @@ use tauri::{AppHandle, Emitter};
 /// A name nothing else uses, so leftovers can be recognised and removed safely.
 pub const PART_EXT: &str = ".sastra-part";
 
-/// Something worth saying about a finished file. `warn` marks something lost.
-#[derive(Serialize, Clone, Debug)]
-pub struct Note {
-    pub text: String,
-    pub warn: bool,
-}
+pub use sastra_media::Note;
 
 // `rename_all` names the variants ("running"), `rename_all_fields` their fields ("outSize").
 #[derive(Serialize, Clone, Debug)]
@@ -128,7 +123,7 @@ fn one(job: &Job, output: &Path, s: &Settings, cancel: &Arc<AtomicBool>, emit: &
             plays_in_browsers = info.plays_in_browsers(kind, &extension);
             // ffmpeg reports often; pass on at most ten updates a second.
             let mut last = Instant::now() - Duration::from_secs(1);
-            ffmpeg::compress(kind, input, &part, s, &info, cancel, |p| {
+            ffmpeg::compress(kind, input, &part, &s.encode(), &info, cancel, |p| {
                 if last.elapsed() >= Duration::from_millis(100) {
                     last = Instant::now();
                     emit(Update::Running { id: id.clone(), progress: p });

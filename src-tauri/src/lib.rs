@@ -1,15 +1,12 @@
-mod decode;
-mod ffmpeg;
-mod formats;
-mod image_job;
 mod platform;
-mod psd;
 mod runner;
 mod scan;
 mod settings;
 #[cfg(test)]
 mod tests;
 
+// The compressing itself is in the shared `sastra-media` crate (crates/sastra-media).
+use sastra_media::formats;
 use settings::{Job, Settings};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;

@@ -4,7 +4,7 @@
 //! by `jxl-oxide`, Photoshop by `crate::psd`, Krita and OpenRaster from the
 //! flattened PNG inside them, AVIF by the bundled ffmpeg, and HEIC by the system.
 
-use crate::runner::Note;
+use crate::Note;
 use image::codecs::gif::GifDecoder;
 use image::codecs::png::PngDecoder;
 use image::codecs::webp::WebPDecoder;

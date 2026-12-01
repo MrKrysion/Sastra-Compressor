@@ -38,7 +38,8 @@ function rustPackages() {
   };
   walk(meta.resolve.root);
   seen.delete(meta.resolve.root);
-  return [...seen].map((id) => packages.get(id)).map((p) => ({
+  // Crates from this repository (`crates/`, no registry source) are the app's own code.
+  return [...seen].map((id) => packages.get(id)).filter((p) => p.source).map((p) => ({
     name: p.name, version: p.version, licence: p.license ?? `see ${p.license_file}`, source: p.repository ?? '',
     authors: p.authors, files: licenceFiles(path.dirname(p.manifest_path)),
   }));

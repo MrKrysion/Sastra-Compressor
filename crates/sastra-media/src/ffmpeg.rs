@@ -10,8 +10,7 @@
 use crate::decode::{self, Failure, Frames, VideoInfo};
 use crate::formats::Kind;
 use crate::platform;
-use crate::runner::Note;
-use crate::settings::Settings;
+use crate::{Encode, Note};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{ChildStdin, Command, Stdio};
@@ -71,7 +70,7 @@ pub struct Sources<'a> {
     pub mute: bool,
 }
 
-pub fn args(kind: Kind, input: &Path, src: &Sources, output: &Path, s: &Settings, info: &InputInfo) -> Vec<String> {
+pub fn args(kind: Kind, input: &Path, src: &Sources, output: &Path, s: &Encode, info: &InputInfo) -> Vec<String> {
     let path = |p: &Path| p.to_string_lossy().into_owned();
     let mut a: Vec<String> = ["-hide_banner", "-nostats", "-y"].map(String::from).to_vec();
     match src.frames {
@@ -110,7 +109,7 @@ pub fn args(kind: Kind, input: &Path, src: &Sources, output: &Path, s: &Settings
             let vf = format!("{turn}scale='trunc(min({w},iw)/2)*2':-2,format=yuv420p");
             a.extend(["-sn", "-dn", "-map_chapters", "-1", "-vf", &vf].map(String::from));
             // -b:v 0 makes the CRF a pure quality target; speed 2 of libvpx's "good" quality.
-            a.extend(["-c:v", "libvpx-vp9", "-crf", &s.crf().to_string(), "-b:v", "0", "-deadline", "good", "-cpu-used", "2", "-row-mt", "1"].map(String::from));
+            a.extend(["-c:v", "libvpx-vp9", "-crf", &s.crf.to_string(), "-b:v", "0", "-deadline", "good", "-cpu-used", "2", "-row-mt", "1"].map(String::from));
             a.extend(opus(96));
             // A ceiling: a slower video keeps its own frame rate.
             if s.video_max_fps > 0 {
@@ -161,7 +160,7 @@ pub fn compress(
     kind: Kind,
     input: &Path,
     output: &Path,
-    s: &Settings,
+    s: &Encode,
     info: &InputInfo,
     cancel: &Arc<AtomicBool>,
     progress: impl FnMut(f64),
@@ -266,7 +265,7 @@ impl InputInfo {
         }
     }
 
-    #[cfg(test)]
+    /// The first sound stream's bitrate, when ffmpeg reported one.
     pub fn audio_kbps(&self) -> Option<u32> {
         self.audio_kbps
     }
