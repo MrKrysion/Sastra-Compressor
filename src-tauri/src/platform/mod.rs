@@ -2,7 +2,9 @@
 //! so the rest of the app never asks which one it's on:
 //!
 //! - `can_recycle`: the Recycle Bin.
-//! - `setup`, `notify`, `frame_state`, `set_maximize_button`, `system_menu`: the window.
+//! - `setup`, `notify`: notifications.
+//!
+//! The title bar's native side is the shared `sastra-frame` crate (crates/sastra-frame).
 //!
 //! Compressing's own platform code (ffmpeg's process, decoding the patented formats) is in
 //! `sastra_media::platform`, re-exported here so the app has one `platform`.

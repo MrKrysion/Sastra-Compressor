@@ -1,4 +1,4 @@
-//! The native side of the custom title bar.
+//! Windows: the frameless window's snap layouts and system menu.
 //!
 //! The frameless window keeps its real Windows styles (Tauri only removes the
 //! visible frame), so animations, snapping, shadows, and rounded corners stay.
@@ -14,10 +14,9 @@
 //! window's right edge. The window keeps it there at every size and scale, without
 //! waiting for the interface, so the target never lags behind a resize.
 
-use serde::Serialize;
+use crate::FrameState;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 use std::sync::OnceLock;
-use tauri::{AppHandle, Emitter};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{TrackMouseEvent, TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT};
@@ -29,7 +28,8 @@ const SUBCLASS_ID: usize = 0x5A57;
 /// Not in every header: sent when a click would pass through to a non-client area.
 const WM_NCMOUSELEAVE: u32 = 0x02A2;
 
-static APP: OnceLock<AppHandle> = OnceLock::new();
+/// Tells the interface what changed; set once by `attach`.
+static NOTIFY: OnceLock<Box<dyn Fn(FrameState) + Send + Sync>> = OnceLock::new();
 static PARENT: AtomicIsize = AtomicIsize::new(0);
 static BUTTON: AtomicIsize = AtomicIsize::new(0);
 // Where the interface's maximise button is, in CSS pixels.
@@ -40,16 +40,6 @@ static ACTIVE: AtomicBool = AtomicBool::new(true);
 static HOVER: AtomicBool = AtomicBool::new(false);
 static PRESSED: AtomicBool = AtomicBool::new(false);
 static TRACKING: AtomicBool = AtomicBool::new(false);
-
-/// What the interface draws differently.
-#[derive(Serialize, Clone, Copy, PartialEq, Eq, Debug)]
-pub struct FrameState {
-    pub maximized: bool,
-    pub active: bool,
-    /// The pointer is over the maximise button, or pressing it.
-    pub hover: bool,
-    pub pressed: bool,
-}
 
 pub fn state() -> FrameState {
     let parent = parent();
@@ -67,8 +57,8 @@ fn parent() -> HWND {
 }
 
 fn tell_interface() {
-    if let Some(app) = APP.get() {
-        let _ = app.emit("frame", state());
+    if let Some(notify) = NOTIFY.get() {
+        notify(state());
     }
 }
 
@@ -78,8 +68,8 @@ fn wide(s: &str) -> Vec<u16> {
 
 /// Sets up the main window. If this fails, the title bar still works: the interface's
 /// own button handles clicks, and only the snap layouts on hover are missing.
-pub fn attach(app: AppHandle, hwnd: isize) {
-    let _ = APP.set(app);
+pub fn attach(hwnd: isize, notify: Box<dyn Fn(FrameState) + Send + Sync>) {
+    let _ = NOTIFY.set(notify);
     PARENT.store(hwnd, Ordering::Relaxed);
     let parent = hwnd as HWND;
     let class = wide(CLASS);

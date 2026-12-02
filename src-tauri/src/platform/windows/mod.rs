@@ -1,5 +1,5 @@
-//! The Windows side of `platform`: the Recycle Bin check, notifications, and the custom
-//! title bar (`frame`). Compressing's own Windows code is in `sastra_media::platform`.
+//! The Windows side of `platform`: the Recycle Bin check and notifications. Compressing's
+//! own Windows code is in `sastra_media::platform`; the title bar's is in `sastra_frame`.
 //!
 //! Windows only shows notifications from apps it knows, so the app introduces
 //! itself on every start: a registry entry under the current user (no
@@ -11,11 +11,9 @@
 //! header gets a fully transparent icon, and the logo is shown instead as the
 //! notification's own picture, which keeps its colours.
 
-mod frame;
-
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tauri_winrt_notification::{IconCrop, Toast};
 use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetVolumeNameForVolumeMountPointW, GetVolumePathNameW};
 use winreg::enums::HKEY_CURRENT_USER;
@@ -65,25 +63,9 @@ fn data_dir(app_id: &str) -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join(app_id))
 }
 
-/// At start: the app introduces itself for notifications and gets its title bar.
+/// At start: the app introduces itself for notifications.
 pub fn setup(app: &tauri::App) {
     let _ = try_register(&app.config().identifier);
-    if let Some(hwnd) = app.get_webview_window("main").and_then(|w| w.hwnd().ok()) {
-        frame::attach(app.handle().clone(), hwnd.0 as isize);
-    }
-}
-
-/// How the window looks right now, for the title bar.
-pub fn frame_state() -> Option<serde_json::Value> {
-    serde_json::to_value(frame::state()).ok()
-}
-
-pub fn set_maximize_button(right: f64, width: f64, height: f64) {
-    frame::set_button(right, width, height);
-}
-
-pub fn system_menu(app: &AppHandle, from_keyboard: bool) {
-    let _ = app.run_on_main_thread(move || frame::show_system_menu(from_keyboard));
 }
 
 fn try_register(app_id: &str) -> std::io::Result<()> {

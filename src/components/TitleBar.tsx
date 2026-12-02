@@ -1,6 +1,6 @@
 // The custom title bar. It is the app's header, so it holds the app's name, its own
 // buttons, and the window controls. It knows nothing about this particular app; the
-// contents come from its props. The native side is src-tauri/src/frame.rs.
+// contents come from its props. The native side is the shared crate crates/sastra-frame.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { backend, inApp, type FrameState } from '../lib/backend';
 

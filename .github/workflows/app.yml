@@ -41,13 +41,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: "src-tauri
-crates/sastra-media" }
+crates/sastra-media
+crates/sastra-frame" }
       - name: Rust tests (compressing real images, audio, and video)
         working-directory: src-tauri
         run: cargo test
       - name: The shared compressing crate's own tests
         working-directory: crates/sastra-media
         run: cargo test
+      - name: The shared title bar crate builds on its own
+        working-directory: crates/sastra-frame
+        run: cargo build
 
   windows:
     needs: [ffmpeg, check]

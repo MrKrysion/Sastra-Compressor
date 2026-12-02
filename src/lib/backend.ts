@@ -6,7 +6,7 @@ import type { FormatInfo, Formats, JobUpdate, Kind, RunChoices, ScanResult, Sett
 
 export const inApp = isTauri();
 
-/** What the title bar draws differently (src-tauri/src/frame.rs). */
+/** What the title bar draws differently (crates/sastra-frame). */
 export interface FrameState {
   maximized: boolean;
   active: boolean;

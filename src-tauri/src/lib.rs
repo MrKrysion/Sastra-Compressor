@@ -99,20 +99,20 @@ fn quit(app: AppHandle, run: State<Run>) {
 
 /// How the window looks right now, for the title bar. None where the system draws it.
 #[tauri::command]
-fn frame_state() -> Option<serde_json::Value> {
-    platform::frame_state()
+fn frame_state() -> Option<sastra_frame::FrameState> {
+    sastra_frame::state()
 }
 
 /// Where the title bar's maximise button is, in CSS pixels from the window's right edge.
 #[tauri::command]
 fn set_maximize_button(right: f64, width: f64, height: f64) {
-    platform::set_maximize_button(right, width, height);
+    sastra_frame::set_maximize_button(right, width, height);
 }
 
 /// Opens the window's system menu, as right-clicking a title bar or pressing Alt+Space does.
 #[tauri::command]
-fn system_menu(app: AppHandle, from_keyboard: bool) {
-    platform::system_menu(&app, from_keyboard);
+fn system_menu(window: tauri::WebviewWindow, from_keyboard: bool) {
+    sastra_frame::system_menu(&window, from_keyboard);
 }
 
 /// Lists a run's temporary files; see `runner::sweep`.
@@ -150,6 +150,9 @@ pub fn run() {
         .manage(Run::default())
         .setup(|app| {
             platform::setup(app);
+            if let Some(w) = app.get_webview_window("main") {
+                sastra_frame::attach(&w);
+            }
             if let Some(j) = journal(app.handle()) {
                 std::thread::spawn(move || runner::sweep(&j));
             }

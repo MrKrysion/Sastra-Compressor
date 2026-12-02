@@ -3254,6 +3254,7 @@ version = "3.0.1"
 dependencies = [
  "image",
  "jxl-oxide",
+ "sastra-frame",
  "sastra-media",
  "serde",
  "serde_json",
@@ -3270,6 +3271,15 @@ dependencies = [
  "windows-sys 0.61.2",
  "winreg 0.55.0",
  "zip",
+]
+
+[[package]]
+name = "sastra-frame"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "tauri",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -1,0 +1,16 @@
+[package]
+name = "sastra-frame"
+version = "0.1.0"
+description = "The native side of a custom desktop title bar: snap layouts on the maximise button and the system menu. Shared by Sastra Compressor and Sastra Studio"
+authors = ["Ken “Krysion” Nisaka"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.80"
+publish = false
+
+[dependencies]
+tauri = { version = "2", default-features = false }
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
